@@ -121,13 +121,22 @@ nav button.on{color:var(--gold)}
 <section class="view" id="v-meal">
   <h1>食事</h1>
   <div class="card">
-    <div class="sub">カロミルの今日の画面をスクショして選ぶだけ。1日1回、寝る前でOK。</div>
     <label class="f">日付</label><input type="date" id="mealDate">
     <label class="f">今朝の体重 (kg)</label><input type="number" id="mealWeight" inputmode="decimal" step="0.1" placeholder="65.4">
-    <div class="sub">朝起きてトイレに行ったあとに測った数字。測れなかった日は空のままでOK。</div>
+    <div class="sub">朝起きてトイレに行ったあとに測った数字。測れなかった日は空のままでOK。下のどちらを送る時も、この体重が一緒に送られます。</div>
+  </div>
+  <div class="card" id="fixedCard">
+    <div class="sub">食事を固定している人は、今日、固定メニューどおりに食べられたかだけ押してください。1日1回、寝る前でOK。</div>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <button class="btn" id="mealOk" style="flex:1">できた</button>
+      <button class="btn" id="mealNg" style="flex:1;background:transparent;color:inherit;border:1px solid currentColor">できなかった</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sub">固定メニューではない日・違った日は、カロミルの今日の画面をスクショして選んで送ります。</div>
     <label class="f">スクショ（最大3枚）</label>
     <div id="mealPicker"></div>
-    <button class="btn" id="mealSend">送信</button>
+    <button class="btn" id="mealSend">スクショを送信</button>
   </div>
 </section>
 
@@ -553,6 +562,13 @@ $('#mealSend').onclick = e => {
   if (w !== '' && (Number(w) < 20 || Number(w) > 300)) return toast('体重の数字を確かめてください');
   send(e.target, { action: 'meal', date: $('#mealDate').value, weight: w, images: toPayload(mealPicker.items) }, () => { mealPicker.clear(); $('#mealWeight').value = ''; }, '食事を送りました');
 };
+const sendFixed = (btn, ok) => {
+  const w = $('#mealWeight').value.trim();
+  if (w !== '' && (Number(w) < 20 || Number(w) > 300)) return toast('体重の数字を確かめてください');
+  send(btn, { action: 'meal', date: $('#mealDate').value, weight: w, fixed: true, ok: ok, images: [] }, () => { $('#mealWeight').value = ''; }, ok ? '「できた」を送りました' : '「できなかった」を送りました');
+};
+$('#mealOk').onclick = e => sendFixed(e.target, true);
+$('#mealNg').onclick = e => sendFixed(e.target, false);
 $('#trainSave').onclick = e => {
   const sets = [];
   T.cards.forEach(c => c.sets.forEach(s => { if (okSet(s)) sets.push({ exercise: c.name, weight: num(s.w), reps: num(s.r) }); }));
